@@ -281,8 +281,8 @@
     <!-- HOME -->
     <section class="screen active" id="s-home">
       <div class="hero" id="hero">
-        <a class="slide" id="heroSlide" data-url="https://theology.catholic.org.tw/J/data.php?id=4235&preview=1" data-title="2026 年入學招生說明會">
-          <img id="heroImg" src="https://theology.catholic.org.tw/J/images/file/data4772/data4772.png" alt="輔仁聖博敏神學院 最新橫幅" onerror="this.style.minHeight='150px'">
+        <a class="slide" id="heroSlide" data-url="https://theology.catholic.org.tw/J/" data-title="輔神官網">
+          <img id="heroImg" src="https://theology.catholic.org.tw/J/images/file/data4835/data4835.png" alt="輔仁聖博敏神學院 最新橫幅" onerror="this.style.minHeight='150px'">
         </a>
         <button class="harrow prev" id="heroPrev" aria-label="上一張"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
         <button class="harrow next" id="heroNext" aria-label="下一張"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -516,158 +516,23 @@ document.addEventListener('click',e=>{
   if(t){e.preventDefault();openView(t.dataset.url,t.dataset.title);}
 });
 
-
-/* ---------------- 動態資料同步核心 (API & Carousel) ---------------- */
-
-// 1. 設定官網資料來源：使用免費的 RSS 轉 JSON 服務來獲取官網最新動態
-// 如果神學院未來有提供專屬 API，可直接替換此處 URL
-const OFFICIAL_RSS_API = "https://api.rss2json.com/v1/api.json?rss_url=https://theology.catholic.org.tw/J/rss.php";
-
-let slides = [
-  // 預設的靜態備份資料（當網路斷線或 API 異常時顯示）
-  {type: "image", img:"https://theology.catholic.org.tw/J/images/file/data4772/data4772.png", url:"https://theology.catholic.org.tw/J/data.php?id=4235&preview=1", title:"2026 年入學招生說明會"},
-  {type: "image", img:"https://theology.catholic.org.tw/J/images/file/data4815/data4815.png", url:"https://theology.catholic.org.tw/J/", title:"輔神官網"}
+/* ---------------- News data ---------------- */
+const newsData=[
+  {tag:"懇請代禱", title:"捐款徵信及代禱", desc:"歡迎查閱各月捐款記錄及為恩人們的通功代禱安排。", date:"2025/11/04", url:"https://theology.catholic.org.tw/J/data.php?id=127"},
+  {tag:"招生訊息", title:"2026秋季教友課程開始報名", desc:"在本課程中，我們將探討天主如何藉著耶穌基督在聖神內拯救人類和世界。課程結束時，學生們被期待有能力……", date:"2026/05/28", url:"https://theology.catholic.org.tw/J/data.php?id=74"},
+  {tag:"招生訊息", title:"2026-2027 第一學期 選修旁聽", desc:"入學資格：天主教教友或其他基督徒；高中職畢業或以上之教育程度（須有一年以上工作經驗）……", date:"2026/05/26", url:"https://theology.catholic.org.tw/J/data.php?id=41"},
+  {tag:"招生訊息", title:"2026 年入學招生說明會，歡迎參加，不需報名", desc:"5/30(週六) 台東寶桑宗徒之后堂 15:00–17:00；入學報名日期：即日起至 07 月 01 日止……", date:"2026/05/25", url:"https://theology.catholic.org.tw/J/data.php?id=4235&preview=1"}
 ];
-
-let hi = 0, htimer;
-const heroSlide = document.getElementById('heroSlide');
-const heroDots = document.getElementById('heroDots');
-
-// 初始化輪播點
-function initDots() {
-  heroDots.innerHTML = slides.map(function(_,i){return '<span'+(i===0?' class="on"':'')+' data-i="'+i+'"></span>';}).join('');
+function newsCard(n){
+  return '<a class="ni" data-url="'+n.url+'" data-title="'+n.title+'">'
+    +'<div class="meta"><span class="tag">'+n.tag+'</span><span class="date">'+n.date+'</span></div>'
+    +'<h3>'+n.title+'</h3><p>'+n.desc+'</p></a>';
 }
-
-// 渲染單張 Banner（支援圖片與 YouTube 影片嵌入）
-function applySlide() {
-  var s = slides[hi];
-  
-  // 清空舊內容
-  heroSlide.innerHTML = '';
-  heroSlide.dataset.url = s.url || '';
-  heroSlide.dataset.title = s.title || '';
-
-  if (s.type === 'video') {
-    // 影片處理：建立不帶控制項、自動靜音循環播放的 YouTube Iframe
-    const videoId = extractYouTubeId(s.videoUrl);
-    heroSlide.removeAttribute('data-url'); // 影片直接在現場播放，移除點擊跳轉
-    heroSlide.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&loop=1&playlist=${videoId}&controls=0&modestbranding=1" 
-      style="width:100%; aspect-ratio:16/7; border:0;" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-    clearInterval(htimer); // 播影片時暫停自動輪播，給使用者觀看時間
-  } else {
-    // 圖片處理：傳統圖片 Banner
-    heroSlide.innerHTML = `<img id="heroImg" src="${s.img}" alt="${s.title}" onerror="this.style.minHeight='150px'">`;
-  }
-  
-  heroDots.querySelectorAll('span').forEach(function(d,i){d.classList.toggle('on',i===hi);});
-}
-
-// 解析 YouTube 網址取得 ID
-function extractYouTubeId(url) {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-  const match = url.match(regExp);
-  return (match && match[2].length === 11) ? match[2] : null;
-}
-
-function heroNext() { hi = (hi + 1) % slides.length; applySlide(); }
-function heroPrev() { hi = (hi - 1 + slides.length) % slides.length; applySlide(); }
-function heroReset() { clearInterval(htimer); htimer = setInterval(heroNext, 6000); }
-
-// 異步同步官網最新資料
-async function syncOfficialData() {
-  try {
-    const response = await fetch(OFFICIAL_RSS_API);
-    const data = await response.json();
-    
-    if (data.status === 'ok' && data.items.length > 0) {
-      const newSlides = [];
-      const newsList = [];
-
-      data.items.forEach(item => {
-        // 檢查內容中是否有 YouTube 影片連結
-        const ytMatch = item.content.match(/href="(https:\/\/www\.youtube\.com\/watch\?v=[^"\s]+|https:\/\/youtu\.be\/[^"\s]+)"/);
-        // 檢查內容中是否有圖片
-        const imgMatch = item.content.match(/src="([^"\s]+\.(?:png|jpg|jpeg|gif))"/i);
-        // 抓取文章第一段純文字作為摘要
-        const cleanDesc = item.description.replace(/<[^>]*>/g, '').substring(0, 60) + '...';
-
-        // 整理最新消息列表
-        newsList.push({
-          tag: item.categories[0] || "最新消息",
-          title: item.title,
-          desc: cleanDesc,
-          date: item.pubDate.split(' ')[0].replace(/-/g, '/'),
-          url: item.link
-        });
-
-        // 提取權重高的內容放到輪播圖（優先放有影片或精選圖片的最新消息）
-        if (ytMatch && newSlides.length < 4) {
-          newSlides.push({
-            type: 'video',
-            videoUrl: ytMatch[1],
-            title: item.title
-          });
-        } else if (imgMatch && newSlides.length < 4) {
-          newSlides.push({
-            type: 'image',
-            img: imgMatch[1],
-            url: item.link,
-            title: item.title
-          });
-        }
-      });
-
-      // 如果有成功抓到動態資料，則更新輪播陣列
-      if (newSlides.length > 0) {
-        slides = newSlides;
-      }
-      
-      // 更新首頁與消息分頁的列表
-      renderNews(newsList);
-    }
-  } catch (error) {
-    console.log("無法即時同步官網資料，啟動離線快取緩存。", error);
-    // 失敗時渲染預設的靜態資料
-    renderDefaultNews();
-  }
-  
-  // 重新啟動輪播
-  initDots();
-  applySlide();
-  heroReset();
-}
-
-function renderNews(newsData) {
-  function newsCard(n){
-    return '<a class="ni" data-url="'+n.url+'" data-title="'+n.title+'">'
-      +'<div class="meta"><span class="tag">'+n.tag+'</span><span class="date">'+n.date+'</span></div>'
-      +'<h3>'+n.title+'</h3><p>'+n.desc+'</p></a>';
-  }
-  document.getElementById('homeNews').innerHTML = newsData.slice(0, 3).map(newsCard).join('');
-  document.getElementById('allNews').innerHTML = newsData.map(newsCard).join('');
-}
-
-function renderDefaultNews() {
-  const defaultNews = [
-    {tag:"招生訊息", title:"2026 年入學招生說明會", desc:"歡迎參加，不需報名。各地區說明會時間請點擊查閱...", date:"2026/05/25", url:"https://theology.catholic.org.tw/J/data.php?id=4235&preview=1"},
-    {tag:"教友推廣", title:"2026秋季教友課程開始報名", desc:"探討天主如何藉著耶穌基督在聖神內拯救人類和世界...", date:"2026/05/28", url:"https://theology.catholic.org.tw/J/data.php?id=74"}
-  ];
-  renderNews(defaultNews);
-}
-
-// 綁定輪播按鈕事件
-document.getElementById('heroNext').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); heroNext(); heroReset(); });
-document.getElementById('heroPrev').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); heroPrev(); heroReset(); });
-heroDots.addEventListener('click', function(e){
-  var t = e.target.closest('[data-i]');
-  if(t){ e.preventDefault(); e.stopPropagation(); hi = +t.dataset.i; applySlide(); heroReset(); }
-});
-
-// 執行同步
-syncOfficialData();
-
+document.getElementById('homeNews').innerHTML=newsData.slice(0,3).map(newsCard).join('');
+document.getElementById('allNews').innerHTML=newsData.map(newsCard).join('');
 
 /* ---------------- Drawer menu ---------------- */
+/* inapp:true -> open in webview; else open external new tab */
 const menu=[
   {icon:'<path d="M12 2v20M5 9h14"/>', title:"關於輔神", items:[
     ["歡迎","https://theology.catholic.org.tw/J/data.php?id=147",1],
@@ -745,6 +610,7 @@ dBody.querySelectorAll('.acc>button').forEach(function(b){
     if(!wasOpen) acc.classList.add('open');
   });
 });
+/* close drawer when an in-app link inside it is tapped */
 dBody.addEventListener('click',function(e){ if(e.target.closest('[data-url]')) closeDrawer(); });
 
 /* ---------------- Screen navigation ---------------- */
@@ -764,7 +630,139 @@ function closeDrawer(){scrim.classList.remove('show');drawer.classList.remove('s
 document.getElementById('openMenu').addEventListener('click',openDrawer);
 document.getElementById('closeMenu').addEventListener('click',closeDrawer);
 scrim.addEventListener('click',closeDrawer);
-document.getElementById('openSearch').addEventListener('click',function(){openView('https://theology.catholic.org.tw/J/', '輔神官網');});
+document.getElementById('openSearch').addEventListener('click',function(){openView('https://theology.catholic.org.tw/J/','輔神官網');});
+
+/* ---------------- Hero banner carousel — 自動同步官網 ---------------- */
+/*
+ * 策略：App 啟動時透過 CORS proxy 抓取官網首頁 HTML，
+ * 以 regex 解析 Bootstrap carousel 的 <img> src，
+ * 動態建立 slides 陣列，無需手動維護。
+ * 若抓取失敗（離線 / proxy 異常），自動回退至內建備用圖片。
+ */
+const OFFICIAL_URL = 'https://theology.catholic.org.tw/J/';
+/* 備用圖：官網最後已知的輪播圖，供離線或 proxy 失效時使用 */
+const FALLBACK_SLIDES = [
+  {img:'https://theology.catholic.org.tw/J/images/file/data4835/data4835.png', url:OFFICIAL_URL, title:'輔神官網'},
+  {img:'https://theology.catholic.org.tw/J/images/file/data4815/data4815.png', url:OFFICIAL_URL, title:'輔神官網'}
+];
+
+let slides = FALLBACK_SLIDES.slice();
+let hi = 0, htimer;
+const heroImg   = document.getElementById('heroImg');
+const heroSlide = document.getElementById('heroSlide');
+const heroDots  = document.getElementById('heroDots');
+
+/* ── 輪播核心函式 ── */
+function buildDots(){
+  heroDots.innerHTML = slides.map(function(_,i){
+    return '<span'+(i===0?' class="on"':'')+' data-i="'+i+'"></span>';
+  }).join('');
+}
+function applySlide(){
+  var s = slides[hi];
+  heroImg.classList.add('fade');
+  setTimeout(function(){
+    heroImg.src = s.img;
+    heroSlide.dataset.url   = s.url   || '';
+    heroSlide.dataset.title = s.title || '';
+    heroImg.classList.remove('fade');
+  }, 230);
+  heroDots.querySelectorAll('span').forEach(function(d,i){
+    d.classList.toggle('on', i===hi);
+  });
+}
+function heroNext(){ hi=(hi+1)%slides.length; applySlide(); }
+function heroPrev(){ hi=(hi-1+slides.length)%slides.length; applySlide(); }
+function heroReset(){ clearInterval(htimer); htimer=setInterval(heroNext,5000); }
+
+document.getElementById('heroNext').addEventListener('click',function(e){
+  e.preventDefault(); e.stopPropagation(); heroNext(); heroReset();
+});
+document.getElementById('heroPrev').addEventListener('click',function(e){
+  e.preventDefault(); e.stopPropagation(); heroPrev(); heroReset();
+});
+heroDots.addEventListener('click',function(e){
+  var t=e.target.closest('[data-i]');
+  if(t){ e.preventDefault(); e.stopPropagation(); hi=+t.dataset.i; applySlide(); heroReset(); }
+});
+
+/* 初始化（備用圖先跑） */
+buildDots();
+applySlide();
+heroReset();
+
+/* ── 從官網即時抓取輪播圖 ── */
+(function fetchOfficialSlides(){
+  /*
+   * 使用 allorigins.win — 免費公開 CORS proxy，無需 API key。
+   * 若貴校有自己的 proxy 伺服器，可將 PROXY_URL 改為自有端點。
+   * 格式：GET https://api.allorigins.win/raw?url=<encoded_url>
+   *       回傳原始 HTML 文字。
+   */
+  var PROXY = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(OFFICIAL_URL);
+
+  fetch(PROXY, {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.text() : Promise.reject(r.status); })
+    .then(function(html){
+      /*
+       * 官網 Bootstrap carousel 結構（截至 2025）：
+       *   <div id="carousel-default" ...>
+       *     <div class="carousel-inner">
+       *       <div class="item active"><a href="..."><img src="images/file/dataNNNN/dataNNNN.png">...
+       *       <div class="item">        <a href="..."><img src="images/file/dataNNNN/dataNNNN.png">...
+       *
+       * 取策略：抓 carousel-default 區塊內所有 <img src="images/file/data..."> 並保留對應 <a href>。
+       * 官網圖片連結皆為空 (<a href="">)，此時 url 預設回官網首頁。
+       */
+
+      /* Step 1：截取 carousel-default 區塊（減少誤判） */
+      var carouselMatch = html.match(/id=["']carousel-default["'][\s\S]*?<\/div>\s*<\/div>\s*<\/div>/);
+      var block = carouselMatch ? carouselMatch[0] : html;
+
+      /* Step 2：逐一解析 <a href>…<img src>… 組合 */
+      var itemRe = /<(?:div|li)[^>]*class=["'][^"']*item[^"']*["'][^>]*>([\s\S]*?)(?=<(?:div|li)[^>]*class=["'][^"']*item|$)/gi;
+      var imgRe  = /<img[^>]+src=["']([^"']*images\/file\/data[^"']+\.(?:png|jpg|jpeg|gif|webp))["']/i;
+      var hrefRe = /href=["']([^"']+)["']/i;
+      var found  = [];
+      var m;
+
+      while((m = itemRe.exec(block)) !== null){
+        var chunk   = m[1];
+        var imgM    = imgRe.exec(chunk);
+        if(!imgM) continue;
+
+        /* 補全相對路徑 */
+        var imgSrc = imgM[1].startsWith('http') ? imgM[1]
+                   : OFFICIAL_URL.replace(/\/+$/,'') + '/' + imgM[1].replace(/^\/+/,'');
+
+        /* 嘗試取連結；官網若為空 href 則回退官網首頁 */
+        var hrefM = hrefRe.exec(chunk);
+        var link  = (hrefM && hrefM[1] && hrefM[1] !== '#' && hrefM[1] !== '')
+                    ? (hrefM[1].startsWith('http') ? hrefM[1] : OFFICIAL_URL + hrefM[1].replace(/^\//,''))
+                    : OFFICIAL_URL;
+
+        found.push({img:imgSrc, url:link, title:'輔神官網'});
+      }
+
+      /* Step 3：若成功解析出圖片，更新輪播 */
+      if(found.length > 0){
+        slides = found;
+        hi = 0;
+        buildDots();
+        applySlide();
+        /* 重置計時器（已在外層 heroReset 執行，保持節奏不中斷） */
+      }
+      /* 否則靜默保留備用圖，使用者無感知 */
+    })
+    .catch(function(){ /* proxy 失敗 → 繼續使用備用圖，不顯示錯誤 */ });
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
 </script>
 </body>
 </html>
